@@ -41,7 +41,6 @@ export function security(key: Buffer, send: SendCode) {
     return delta === null ? -1 : Math.floor(timestamp / 30000) + delta;
   }
 
-  // Call only while holding the user's row lock.
   async function factor(db: Database, user: User, code?: string) {
     if (!user.mfa_secret) return true;
     if (!code) return false;
@@ -89,7 +88,6 @@ export function security(key: Buffer, send: SendCode) {
       !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest('email', email, purpose, code)))
     )
       return false;
-    // Retain the timestamp so using a code cannot bypass the resend delay.
     await db.query("UPDATE auth_codes SET attempts=5,digest='' WHERE email=$1 AND purpose=$2", [
       email,
       purpose,

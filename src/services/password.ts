@@ -15,7 +15,6 @@ export async function hashPassword(password: string) {
 }
 
 export async function checkPassword(password: string, stored?: string) {
-  // Do the same expensive work even when the email is unknown.
   const [salt, hash] = stored?.split(':') ?? ['0'.repeat(32), '0'.repeat(128)];
   const key = await derive(password, salt);
   return timingSafeEqual(key, Buffer.from(hash, 'hex')) && !!stored;

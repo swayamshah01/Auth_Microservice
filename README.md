@@ -34,7 +34,7 @@ Check `http://127.0.0.1:4100/health` for database connectivity. `GET /` lists ro
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://auth_user:<generated password>@127.0.0.1:55432/auth_db` |
 | `PORT` | Loopback HTTP port | `4100` |
 | `JWT_ISSUER` | Issuer in access tokens | `http://127.0.0.1:4100` |
-| `JWT_AUDIENCE` | Consuming API audience | `demo-api` |
+| `JWT_AUDIENCE` | Consuming API audience | `peblo-notes` |
 | `PASSWORD_RESET_URL` | Frontend reset page | `http://localhost:5173/reset-password` in development |
 | `NODE_ENV` | Set to `production` for deployment | Unset |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | SMTP delivery settings | Unset |
@@ -69,7 +69,7 @@ Use HTTPS over a network. Passwords must be 15–128 characters. Email codes are
 
 | Method and path | Logical request body | Result |
 | --- | --- | --- |
-| `POST /api/auth/otp/request` | `email`, `purpose`: `register`, `verify`, `login`, or `reset` | `202` when eligible; registration returns `409` for an existing email |
+| `POST /api/auth/otp/request` | `email`, `purpose` of `continue`, `register`, `verify`, `login`, or `reset` | `continue` returns the selected `register` or `login` purpose and waits for SMTP when sending. Explicit registration returns `409` for an existing email. |
 | `POST /api/auth/register` | `email`, `password`, `code` | `201` with user `id` and `email` |
 | `POST /api/auth/login` | `email`, `password`, optional `factor` | Access token, refresh token, session ID |
 | `POST /api/auth/otp/login` | `email`, `code`, optional `factor` | Same token response; verified email required |
@@ -111,7 +111,7 @@ const keys = createRemoteJWKSet(new URL('/.well-known/jwks.json', issuer));
 export async function verifyAccess(token: string) {
   const { payload } = await jwtVerify(token, keys, {
     issuer,
-    audience: 'demo-api',
+    audience: 'peblo-notes',
     algorithms: ['RS256'],
     typ: 'at+jwt',
     requiredClaims: ['exp', 'iat', 'sub'],

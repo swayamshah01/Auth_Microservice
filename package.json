@@ -9,8 +9,10 @@
     "start": "node dist/server.js",
     "dev": "npm run build && npm start"
   },
-  "keywords": [],
-  "author": "",
+  "files": [
+    "dist",
+    "vendor/peblo-crypto-3.0.0.tgz"
+  ],
   "license": "ISC",
   "type": "module",
   "dependencies": {
@@ -31,8 +33,6 @@
     "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "nodemon": "^3.1.14",
-    "prettier": "^3.10.3",
     "typescript": "^5.9.3"
   },
   "private": true

@@ -55,7 +55,10 @@ export function mailer(): SendCode {
     port: env.SMTP_PORT,
     secure: env.SMTP_PORT === 465,
     requireTLS: true,
-    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+    auth: {
+      user: env.SMTP_USER,
+      pass: env.SMTP_HOST === 'smtp.gmail.com' ? env.SMTP_PASS.replace(/\s/g, '') : env.SMTP_PASS,
+    },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 12000,

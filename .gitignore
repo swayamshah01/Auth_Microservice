@@ -1,10 +1,15 @@
-# SSH private keys
 *.pem
 *.key
-
-# Environment variables
+*.p12
+*.pfx
+aws-auth-new
+.aws/
 .env
 .env.*
-
-# Dependencies
+*.env
+keys/
+*.log
+*.bak
+dist/
+coverage/
 node_modules/

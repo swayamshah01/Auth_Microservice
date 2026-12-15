@@ -9,7 +9,7 @@ if (!existsSync('.env')) {
 DATABASE_URL=postgresql://auth_user:${password}@127.0.0.1:55432/auth_db
 PORT=4100
 JWT_ISSUER=http://127.0.0.1:4100
-JWT_AUDIENCE=demo-api
+JWT_AUDIENCE=peblo-notes
 `,
     { flag: 'wx', mode: 0o600 },
   );

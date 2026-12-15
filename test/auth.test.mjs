@@ -265,4 +265,23 @@ test('auth HTTP workflow', async (t) => {
     );
     assert.equal((await me(pair.access_token)).status, 401);
   });
+  const onboarding = (await createApp(db, tokens, tx, sec)).listen(0, '127.0.0.1');
+  await once(onboarding, 'listening');
+  t.after(() => onboarding.close());
+  request = encryptedClient('http://127.0.0.1:' + onboarding.address().port + '/api');
+  await t.test('continue by email registers a new user and then sends login codes', async () => {
+    const email = randomUUID() + '@example.com';
+    const request = () => post('otp/request', { email, purpose: 'continue' });
+    const first = await request();
+    assert.equal(first.status, 202);
+    assert.equal((await first.json()).purpose, 'register');
+    const code = mail.get(email + 'register');
+    assert.match(code, /^\d{6}$/);
+    assert.equal((await post('otp/login', { email, code })).status, 401);
+    assert.equal((await post('register', { ...account, email, code })).status, 201);
+    const next = await request();
+    assert.equal((await next.json()).purpose, 'login');
+    const login = await post('otp/login', { email, code: mail.get(email + 'login') });
+    assert.equal(login.status, 200);
+  });
 });

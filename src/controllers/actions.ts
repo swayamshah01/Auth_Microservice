@@ -12,7 +12,6 @@ type Result = { status: number; body: object; waitForMail?: boolean; afterCommit
 type Context = { db: Database; agent: string; auth: { userId: string; sid: string } };
 
 export function actions(transaction: Transaction) {
-  // Expected failures commit attempt counters and reuse detection. Exceptions roll back.
   function action<T>(
     schema: z.ZodType<T>,
     run: (ctx: Context, data: T) => Promise<Result>,
@@ -33,9 +32,8 @@ export function actions(transaction: Transaction) {
           console.error('OTP delivery failed', err?.code, err?.responseCode);
           return false;
         });
-        // Keep login and recovery responses independent of account existence.
         if (response.waitForMail && !(await delivery)) {
-          res.status(503).json({ code: 'OTP_DELIVERY_FAILED', error: 'Could not send registration email.' });
+          res.status(503).json({ code: 'OTP_DELIVERY_FAILED', error: 'Could not send verification email.' });
           return;
         }
       }

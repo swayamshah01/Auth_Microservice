@@ -31,28 +31,34 @@ export function authController(transaction: Transaction, tokens: Tokens, securit
   const session = sessions(tokens, security);
   const { action } = actions(transaction);
   const requestCode = action(
-    z.object({ email, purpose: z.enum(['register', 'login', 'reset', 'verify']) }),
+    z.object({ email, purpose: z.enum(['continue', 'register', 'login', 'reset', 'verify']) }),
     async ({ db }, data) => {
       const user = await lockUser(db, data.email);
-      if (data.purpose === 'register' && user) return duplicate;
+      const continuing = data.purpose === 'continue';
+      if (continuing && user && !user.verified) {
+        return { status: 403, body: { error: 'Reset your password to verify this email before signing in.' } };
+      }
+      const purpose = data.purpose === 'continue' ? (user ? 'login' : 'register') : data.purpose;
+      if (purpose === 'register' && user) return duplicate;
       const eligible =
-        data.purpose === 'register'
+        purpose === 'register'
           ? !user
-          : data.purpose === 'reset'
+          : purpose === 'reset'
             ? !!user
-            : data.purpose === 'verify'
+            : purpose === 'verify'
               ? user && !user.verified
               : user?.verified;
-      const pending = eligible ? await security.request(db, data.email, data.purpose) : undefined;
+      const pending = eligible ? await security.request(db, data.email, purpose) : undefined;
       return {
         status: 202,
         body: {
+          ...(continuing && { purpose }),
           message:
             data.purpose === 'reset'
               ? 'If eligible, a reset link will arrive shortly.'
               : 'If eligible, a code will arrive shortly.',
         },
-        waitForMail: data.purpose === 'register',
+        waitForMail: continuing || purpose === 'register',
         afterCommit: pending && (async () => {
           try {
             await pending.deliver();
@@ -95,7 +101,6 @@ export function authController(transaction: Transaction, tokens: Tokens, securit
     return result(await session.start(db, user.id, agent));
   });
 
-  // Opening a link cannot consume it or spend an MFA attempt.
   const checkReset = action(z.object({ token }), async ({ db }, data) => {
     const row = await one<{ remaining: number }>(
       db,
@@ -117,7 +122,6 @@ export function authController(transaction: Transaction, tokens: Tokens, securit
     );
     if (!entry) return expired;
     const user = await lockUser(db, entry.email);
-    // Recheck after locking. A resend or concurrent reset may have replaced this link.
     const valid = await one(
       db,
       "UPDATE auth_codes SET attempts=attempts+1 WHERE email=$1 AND purpose='reset' AND digest=$2 AND attempts<5 AND issued_at>now()-interval '5 minutes' RETURNING email",
