@@ -1,5 +1,10 @@
-node_modules/
-dist/
+# SSH private keys
+*.pem
+*.key
+
+# Environment variables
 .env
-keys/
-*.log
+.env.*
+
+# Dependencies
+node_modules/
